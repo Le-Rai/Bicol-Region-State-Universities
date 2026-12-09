@@ -178,11 +178,6 @@ main{flex:1;padding:0 clamp(12px,4vw,48px) 20px;display:flex}
 .bm-sat .prv.dim{fill:rgba(0,0,0,.35)}
 .bm-sat .plb span,.bm-sat .mlb span{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 .bm-osm .plb span,.bm-topo .plb span{color:var(--ink)}
-.pn.hid{display:none}
-.clu span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--muted);color:var(--card);border:3px solid var(--card);box-shadow:0 2px 8px rgba(0,0,0,.25);font:700 12px var(--head);cursor:pointer}
-.clu.hl span{background:var(--accent);color:var(--bg)}
-.clu.yl span{background:var(--hl);color:var(--chip-ink);border-color:var(--hl-edge)}
-.clu.fd{opacity:.4}
 .me{fill:#0EA5E9;fill-opacity:1;stroke:#fff;stroke-width:3}
 
 /* ---- hint, toast, basemap menu, panel actions ---- */
@@ -346,7 +341,7 @@ function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").repl
 var H0=location.hash;
 if(!window.L){$("lmap").innerHTML='<p class="fail">The map could not load. Please check your connection and refresh the page.</p>';return}
 var mapEl=$("map"),stage=$("stage"),panel=$("panel"),nav=$("nav"),res=$("res"),q=$("q"),stat=$("status"),modal=$("modal"),toastEl=$("toast"),hint=$("hint"),bmenu=$("bmenu");
-var RM=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),LABZ=10,CLR=26,BASETITLE=document.title;
+var RM=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches),LABZ=10,BASETITLE=document.title;
 var map=L.map("lmap",{zoomControl:false,attributionControl:false,zoomSnap:.25,zoomDelta:.5,minZoom:6,maxZoom:17,zoomAnimation:!RM,fadeAnimation:!RM,markerZoomAnimation:!RM});
 map.setView([13.2,123.6],8);
 var i;
@@ -414,29 +409,16 @@ function menu(on){bmenu.classList.toggle("open",on);$("bm").setAttribute("aria-e
 $("bm").onclick=function(){menu(!bmenu.classList.contains("open"))};
 bmenu.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;setBase(b.dataset.b);menu(false);$("bm").focus()});
 
-/* ---- clustering: nearby campuses merge into one numbered pin ---- */
-var cls=[];
-function addCluster(g){var la=0,lo=0;g.forEach(function(c){la+=c.lat;lo+=c.lon});la/=g.length;lo/=g.length;
- var st=g.some(function(c){return c.st==="yl"})?"yl":g.some(function(c){return c.st==="hl"})?"hl":"",fd=g.every(function(c){return c.fd});
- var mk=L.marker([la,lo],{title:g.length+" campuses here. Select to zoom in.",alt:g.length+" campuses here",keyboard:true,icon:L.divIcon({className:"clu"+(st?" "+st:"")+(fd?" fd":""),html:"<span>"+g.length+"</span>",iconSize:[30,30]})}).addTo(map);
- mk.on("click",function(){hideHint();fit(L.latLngBounds(g.map(function(c){return[c.lat,c.lon]})),false,17)});cls.push(mk)}
-function recluster(){cls.forEach(function(k){map.removeLayer(k)});cls=[];var z=map.getZoom(),used={};
- DATA.forEach(function(c){c.hid=false;c.pt=map.project(L.latLng(c.lat,c.lon),z)});
- DATA.forEach(function(a){if(used[a.id]||a===S.camp)return;var g=[a];
-  DATA.forEach(function(b){if(b===a||used[b.id]||b===S.camp)return;if(a.pt.distanceTo(b.pt)<CLR)g.push(b)});
-  used[a.id]=1;if(g.length>1){g.forEach(function(c){used[c.id]=1;c.hid=true});addCluster(g)}})}
-
 /* ---- paint: one place that syncs map layers with state ---- */
 function hashFor(){if(S.camp)return"c="+S.camp.slug;if(S.course)return(S.course.kw?"find=":"course=")+encodeURIComponent(S.course.label);if(S.prov)return"p="+S.prov.id;return""}
 function paint(){var hp=!!S.prov,cm=!!S.course,nr=!!S.near;mapEl.classList.toggle("hasprov",hp);
  PV.forEach(function(p){var e=p.layer.getElement();if(!e)return;e.classList.toggle("sel",S.prov===p);e.classList.toggle("dim",hp&&S.prov!==p)});
  MN.forEach(function(m){var e=m.l.getElement();if(e)e.classList.toggle("show",hp&&m.pr===S.prov)});
  DATA.forEach(function(c){var inP=hp&&!cm&&!nr&&c.p===S.prov.id;c.st=(cm&&c.mt)?"yl":(inP||(nr&&c.nr<5))?"hl":"";c.fd=(cm&&!c.mt)||(!cm&&!nr&&hp&&!inP)});
- recluster();
  DATA.forEach(function(c){var e=c.m.getElement(),sel=S.camp===c,hi=!!c.st,r=c.main?7:5;
-  if(e){e.classList.toggle("hl",c.st==="hl");e.classList.toggle("yl",c.st==="yl");e.classList.toggle("fade",c.fd);e.classList.toggle("sel",sel);e.classList.toggle("hid",c.hid)}
+  if(e){e.classList.toggle("hl",c.st==="hl");e.classList.toggle("yl",c.st==="yl");e.classList.toggle("fade",c.fd);e.classList.toggle("sel",sel)}
   if(hi)r+=3;if(sel)r=Math.max(r,(c.main?7:5)+5);c.m.setRadius(r);c.m.unbindTooltip();
-  if(!c.hid){c.m.bindTooltip(label(c),{direction:"top",offset:[0,-10],permanent:(lab&&hi)||sel});if(hi||sel)c.m.bringToFront()}});
+  c.m.bindTooltip(label(c),{direction:"top",offset:[0,-10],permanent:(lab&&hi)||sel});if(hi||sel)c.m.bringToFront()});
  var lg=$("count");lg.parentNode.classList.toggle("y",cm);
  if(cm){var m=DATA.filter(function(c){return c.mt}).length;lg.textContent=m+" campus"+(m===1?"":"es")+" highlighted"}
  else if(nr)lg.textContent="Nearest campuses to you";
