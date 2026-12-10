@@ -86,6 +86,7 @@ main{flex:1;padding:0 clamp(12px,4vw,48px) 20px;display:flex}
 
 /* ===== Navigation card ===== */
 .nav{position:absolute;z-index:2;top:72px;left:64px;width:290px;max-height:calc(100% - 156px);overflow:auto;padding:14px}
+.sh{display:none}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:.78rem;color:var(--muted);margin-bottom:10px}
 .crumbs button{border:0;background:none;color:var(--accent);font:600 .78rem var(--body);cursor:pointer;padding:2px 0}
 .step{font:600 .72rem var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
@@ -232,7 +233,17 @@ footer{border-top:1px solid var(--line);padding:24px clamp(16px,4vw,48px);displa
 .map{min-height:max(520px,78vh)}
 .panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:52%;border-radius:20px 20px 0 0;transform:translateY(105%)}
 .panel.open{transform:none}
-.nav{top:auto;left:12px;right:12px;bottom:12px;width:auto;max-height:40%}
+.nav{top:auto;left:12px;right:12px;bottom:12px;width:auto;max-height:34%;padding:0 12px 8px;overscroll-behavior:contain}
+.sh{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;width:calc(100% + 24px);min-height:46px;margin:0 -12px 2px;padding:14px 14px 4px;border:0;border-radius:14px 14px 0 0;background:var(--card);color:var(--ink);font:600 .88rem var(--head);text-align:left;cursor:pointer;touch-action:none}
+.sh .pill{position:absolute;top:6px;left:50%;width:38px;height:4px;border-radius:2px;background:var(--line);transform:translateX(-50%)}
+.sh .st{flex:1}
+.sh .chev{flex:none;transition:transform .2s}
+.nav.col{max-height:none;overflow:hidden;padding-bottom:0}
+.nav.col>*:not(.sh){display:none}
+.nav.col .chev{transform:rotate(180deg)}
+.nav h2,.nav .step{display:none}
+.crumbs{margin-bottom:4px}
+.nav .empty{margin:2px 0}
 .tools{top:64px;flex-direction:row;align-items:center;padding:4px;gap:2px}
 .tools hr{width:0;height:24px;margin:0 3px;border-top:0;border-left:1px solid var(--line)}
 .hint{top:124px;left:12px;right:auto;max-width:calc(100% - 24px);transform:none;white-space:normal}
@@ -252,7 +263,8 @@ footer{border-top:1px solid var(--line);padding:24px clamp(16px,4vw,48px);displa
 .contrib{padding:10px 0}
 .bmenu button,.acts .pri,.acts button,.more{min-height:44px}
 }
-@media (prefers-reduced-motion:reduce){.pn.hl,.pn.yl{animation:none}.panel,.prv{transition:none}}
+@media (max-width:760px){.list button{padding:7px 10px;min-height:40px}}
+@media (prefers-reduced-motion:reduce){.pn.hl,.pn.yl{animation:none}.panel,.prv,.sh .chev{transition:none}}
 </style>
 </head>
 <body>
@@ -349,7 +361,7 @@ for(i=11.5;i<=14.5;i+=.5)L.polyline([[i,121.5],[i,125.5]],{className:"grat",inte
 for(i=122;i<=125;i+=.5)L.polyline([[11,i],[15,i]],{className:"grat",interactive:false}).addTo(map);
 
 /* ---- state ---- */
-var S={prov:null,camp:null,course:null,near:null},lab=false,PBY={},navKey="",showAll=false,ready=false,U=null,me=null;
+var S={prov:null,camp:null,course:null,near:null},lab=false,PBY={},navKey="",navCol=false,showAll=false,ready=false,U=null,me=null;
 
 /* ---- boundary layers (Region V shapefiles) ---- */
 function icon(cls,txt){return L.divIcon({className:cls,html:"<span>"+esc(txt)+"</span>",iconSize:[0,0]})}
@@ -379,7 +391,7 @@ var CL=Object.keys(CI).map(function(k){var o=CI[k];o.cnt=Object.keys(o.s).length
 function say(t){stat.textContent=t}
 var tt;function tip(m){toastEl.textContent=m;toastEl.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){toastEl.classList.remove("on")},6000);say(m)}
 function pad(pn){var mob=window.innerWidth<=760,h=stage.clientHeight;
- return mob?{paddingTopLeft:[12,128],paddingBottomRight:[12,Math.round(h*(pn?.5:.42))]}:{paddingTopLeft:[360,64],paddingBottomRight:[pn?364:20,20]}}
+ return mob?{paddingTopLeft:[12,128],paddingBottomRight:[12,Math.round(h*(pn?.5:navCol?.14:.38))]}:{paddingTopLeft:[360,64],paddingBottomRight:[pn?364:20,20]}}
 function fit(b,pn,maxZ){var o=pad(pn);o.maxZoom=maxZ||12;o.animate=!RM;map.fitBounds(b,o)}
 var ALLB=null;PV.forEach(function(p){ALLB=ALLB?ALLB.extend(p.b):L.latLngBounds(p.b.getSouthWest(),p.b.getNorthEast())});
 function fitMatches(){var b=null;DATA.forEach(function(c){if(c.mt){var ll=L.latLng(c.lat,c.lon);b=b?b.extend(ll):L.latLngBounds(ll,ll)}});if(b)fit(b,false,b.getSouthWest().equals(b.getNorthEast())?11:10)}
@@ -506,7 +518,9 @@ function grp(list,sub){var g={},ord=[],h="";list.forEach(function(c){if(!g[c.u])
   if(a.length===1&&a[0].k==="Main")h+=btn(a[0],u,a[0].a,sub,0);
   else{h+='<div class="ug"><span>'+esc(u)+"</span><em>"+esc(a[0].a)+"</em></div>";a.forEach(function(c){h+=btn(c,c.k,"",sub,1)})}
   h+="</div>"});return h}
-function renderNav(){var h='<div class="crumbs"><button data-a="root">Bicol</button>'+(S.course?" › <span>Course search</span>":S.near?" › <span>Near me</span>":S.prov?" › <span>"+esc(S.prov.name)+"</span>":"")+"</div>";
+function navTitle(){return S.course?"Course search":S.near?"Nearest campuses":S.prov?S.prov.name+" · "+S.prov.camps.length+" campuses":"Choose a province"}
+function sheetLabel(){return navTitle()+(navCol?". Show list":". Hide list")}
+function renderNav(){var h='<button type="button" class="sh" data-a="sheet" aria-expanded="'+!navCol+'" aria-label="'+esc(sheetLabel())+'"><span class="pill"></span><span class="st">'+esc(navTitle())+'</span><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="crumbs"><button data-a="root">Bicol</button>'+(S.course?" › <span>Course search</span>":S.near?" › <span>Near me</span>":S.prov?" › <span>"+esc(S.prov.name)+"</span>":"")+"</div>";
  if(S.course){var m=DATA.filter(function(c){return c.mt});
   h+='<div class="step">Course search</div><div class="chip"><span>'+esc(S.course.label)+'</span><button data-a="clr" aria-label="Clear course search">×</button></div><p class="empty">'+m.length+" campus"+(m.length===1?"":"es")+' highlighted in yellow.</p><button class="more" data-a="share">Share this search</button><div class="list">'+grp(m,true)+"</div>"}
  else if(S.near){var lst=showAll?S.near:S.near.slice(0,10);
@@ -514,10 +528,24 @@ function renderNav(){var h='<div class="crumbs"><button data-a="root">Bicol</but
  else if(!S.prov)h+='<div class="step">Step 1 of 2</div><h2>Choose a province</h2><div class="list">'+PV.map(function(p){return'<button data-a="p" data-id="'+p.id+'"><span>'+esc(p.name)+'</span><em class="has">'+p.camps.length+"</em></button>"}).join("")+"</div>";
  else h+='<div class="step">Step 2 of 2</div><h2>State universities in '+esc(S.prov.name)+'</h2><div class="list">'+grp(S.prov.camps,false)+"</div>";
  var key=S.course?"c:"+S.course.label:S.near?"n"+showAll:S.prov?S.prov.id:"r",keep=key===navKey,top=nav.scrollTop;
- nav.innerHTML=h;nav.scrollTop=keep?top:0;navKey=key}
+ nav.innerHTML=h;nav.classList.toggle("col",navCol);nav.scrollTop=keep?top:0;navKey=key}
 nav.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var a=b.dataset.a;
- if(a==="root"||a==="clr")goRoot();else if(a==="p")selProv(PBY[b.dataset.id]);else if(a==="c")selCamp(DATA[+b.dataset.id]);
+ if(a==="sheet"){if(suppress){suppress=false;return}setCol(!navCol)}else if(a==="root"||a==="clr")goRoot();else if(a==="p")selProv(PBY[b.dataset.id]);else if(a==="c")selCamp(DATA[+b.dataset.id]);
  else if(a==="all"){showAll=true;renderNav()}else if(a==="share"&&S.course)share(S.course.label)});
+
+/* ---- mobile: collapsible list (tap the handle, or swipe down / up) ---- */
+var suppress=false,gy=null,ty=null,ts=0;
+function refit(){if(panel.classList.contains("open"))return;if(S.course)fitMatches();else if(S.prov)fit(S.prov.b,false,10);else if(!S.near)fit(ALLB,false,9)}
+function setCol(v){v=!!v;if(v===navCol)return;navCol=v;nav.classList.toggle("col",v);var h=nav.querySelector(".sh");
+ if(h){h.setAttribute("aria-expanded",String(!v));h.setAttribute("aria-label",sheetLabel())}
+ say(v?"List hidden. Swipe up or use the handle to show it.":"List shown.");refit()}
+nav.addEventListener("pointerdown",function(e){gy=e.target.closest(".sh")?e.clientY:null});
+function endDrag(e){if(gy===null)return;var dy=e.clientY-gy;gy=null;
+ if(Math.abs(dy)>28){suppress=true;setTimeout(function(){suppress=false},60);if(dy>0)setCol(true);else setCol(false)}}
+window.addEventListener("pointerup",endDrag);window.addEventListener("pointercancel",function(){gy=null});
+nav.addEventListener("touchstart",function(e){ty=e.touches[0].clientY;ts=nav.scrollTop},{passive:true});
+nav.addEventListener("touchend",function(e){if(ty===null)return;var dy=e.changedTouches[0].clientY-ty;ty=null;
+ if(!navCol&&ts<=0&&nav.scrollTop<=0&&dy>56)setCol(true);else if(navCol&&dy<-28)setCol(false)},{passive:true});
 
 /* ---- tools ---- */
 $("close").onclick=closePanel;
